@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Chronic Disease Risk Prediction</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <script>
+        function toggleFields() {
+            const d = document.getElementById("disease").value;
+            document.getElementById("diabetes-fields").style.display = d === "diabetes" ? "grid" : "none";
+            document.getElementById("heart-fields").style.display = d === "heart" ? "grid" : "none";
+        }
+
+        function sendMessage() {
+            const msg = document.getElementById("userMessage").value;
+            if (msg.trim() === "") return;
+
+            const chat = document.getElementById("chat-area");
+            chat.innerHTML += `<div class="user-msg">${msg}</div>`;
+
+            fetch("/chat", {
+                method: "POST",
+                headers: {"Content-Type": "application/x-www-form-urlencoded"},
+                body: "message=" + encodeURIComponent(msg)
+            })
+            .then(res => res.json())
+            .then(data => {
+                chat.innerHTML += `<div class="bot-msg">${data.reply}</div>`;
+                chat.scrollTop = chat.scrollHeight;
+            });
+
+            document.getElementById("userMessage").value = "";
+        }
+    </script>
+</head>
+
+<body onload="toggleFields()">
+
+<div class="container">
+    <h1>🩺 Chronic Disease Risk Prediction</h1>
+    <p class="subtitle">AI-based Diabetes & Heart Disease Risk Assessment</p>
+
+    <form action="/predict" method="post">
+        <select name="disease" id="disease" onchange="toggleFields()">
+            <option value="diabetes">Diabetes</option>
+            <option value="heart">Heart Disease</option>
+        </select>
+
+        <div id="diabetes-fields" class="grid">
+            <input type="number" step="any" name="glucose" placeholder="Glucose">
+            <input type="number" step="any" name="bp" placeholder="Blood Pressure">
+            <input type="number" step="any" name="bmi" placeholder="BMI">
+            <input type="number" step="any" name="age" placeholder="Age">
+            <input type="number" step="any" name="dpf" placeholder="Diabetes Pedigree Function">
+        </div>
+
+        <div id="heart-fields" class="grid">
+            <input type="number" step="any" name="h_age" placeholder="Age">
+            <input type="number" step="any" name="trestbps" placeholder="Resting BP">
+            <input type="number" step="any" name="chol" placeholder="Cholesterol">
+            <input type="number" step="any" name="thalach" placeholder="Max Heart Rate">
+            <input type="number" step="any" name="cp" placeholder="Chest Pain Type (0–3)">
+        </div>
+
+        <button type="submit">Predict Risk</button>
+    </form>
+
+    {% if risk %}
+    <div class="result">
+        <h2>{{ risk }}</h2>
+        <p>Risk Probability: {{ probability }}</p>
+        <small>*Educational use only – not a medical diagnosis</small>
+    </div>
+    {% endif %}
+
+    <!-- CHATBOT -->
+    <div class="chatbox">
+        <h3>💬 Health Assistant</h3>
+        <div id="chat-area"></div>
+
+        <div class="chat-input">
+            <input type="text" id="userMessage" placeholder="Ask something...">
+            <button type="button" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
